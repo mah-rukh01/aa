@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VA Hub Pro - Pipeline & Churn Analysis Report</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif;
+            background: #fafafa;
+            color: #2c3e50;
+            line-height: 1.6;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+        }
+
+        .header {
+            background: #1a1a1a;
+            color: white;
+            padding: 60px 50px;
+            border-bottom: 4px solid #00D4AA;
+        }
+
+        .header h1 {
+            font-size: 2.4em;
+            margin-bottom: 12px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .dream {
+            color: #00D4AA;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .content {
+            padding: 50px;
+        }
+
+        .alert {
+            background: #2c3e50;
+            color: white;
+            padding: 35px;
+            margin-bottom: 50px;
+            border-left: 6px solid #e74c3c;
+        }
+
+        .alert h2 {
+            font-size: 1.7em;
+            margin-bottom: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 50px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 35px;
+            border: 1px solid #e0e0e0;
+            border-left: 4px solid #00D4AA;
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover {
+            border-left-width: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .stat-number {
+            font-size: 3.2em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+
+        .stat-label {
+            font-size: 1em;
+            color: #7f8c8d;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card.danger {
+            border-left-color: #e74c3c;
+        }
+
+        .stat-card.danger .stat-number {
+            color: #e74c3c;
+        }
+
+        .stat-card.success {
+            border-left-color: #00D4AA;
+        }
+
+        .stat-card.success .stat-number {
+            color: #00D4AA;
+        }
+
+        .section {
+            margin: 70px 0;
+        }
+
+        .section h2 {
+            font-size: 1.9em;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #00D4AA;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            background: white;
+            border: 1px solid #e0e0e0;
+            padding: 40px;
+            margin: 40px 0;
+        }
+
+        .chart-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 30px;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            height: 400px;
+            margin: 20px 0;
+        }
+
+        .churn-driver {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-left: 4px solid #00D4AA;
+            padding: 35px;
+            margin: 30px 0;
+            transition: all 0.2s ease;
+        }
+
+        .churn-driver:hover {
+            border-left-width: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        .churn-driver h3 {
+            font-size: 1.4em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-left: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-preventable {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-critical {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge-neutral {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .insight-box {
+            background: #f8f9fa;
+            border-left: 3px solid #00D4AA;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .insight-box strong {
+            color: #2c3e50;
+        }
+
+        .recommendation-box {
+            background: white;
+            border: 2px solid #00D4AA;
+            padding: 40px;
+            margin: 50px 0;
+        }
+
+        .recommendation-box h3 {
+            color: #2c3e50;
+            font-size: 1.6em;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .action-list {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .action-list li {
+            padding: 12px 0 12px 30px;
+            position: relative;
+            font-size: 1.05em;
+            color: #2c3e50;
+        }
+
+        .action-list li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #00D4AA;
+            font-weight: bold;
+            font-size: 1.3em;
+        }
+
+        .warning-box {
+            background: #fff3e0;
+            border-left: 3px solid #ff9800;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .data-quality {
+            background: white;
+            border: 2px solid #e74c3c;
+            padding: 35px;
+            margin: 50px 0;
+        }
+
+        .data-quality h3 {
+            color: #e74c3c;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+            font-weight: 600;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .highlight-box {
+            background: #2c3e50;
+            color: white;
+            padding: 60px 40px;
+            margin: 50px 0;
+            text-align: center;
+        }
+
+        .highlight-number {
+            font-size: 5em;
+            font-weight: 700;
+            color: #00D4AA;
+            margin-bottom: 20px;
+            letter-spacing: -2px;
+        }
+
+        .highlight-text {
+            font-size: 1.5em;
+            line-height: 1.6;
+            font-weight: 400;
+        }
+
+        .footer {
+            background: #1a1a1a;
+            padding: 40px;
+            text-align: center;
+            color: #bdc3c7;
+            border-top: 4px solid #00D4AA;
+        }
+
+        .footer .dream {
+            color: #00D4AA;
+        }
+
+        .metric-highlight {
+            background: linear-gradient(135deg, #00D4AA 0%, #00b894 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        .metric-highlight .number {
+            font-size: 4em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .metric-highlight .label {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+
+        .danger-metric {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+
+        .early-warning {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 30px;
+            margin: 30px 0;
+        }
+
+        .early-warning h3 {
+            color: #856404;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .stats-grid, .grid-2col {
+                grid-template-columns: 1fr;
+            }
+            
+            .content {
+                padding: 30px 20px;
+            }
+
+            .canvas-wrapper {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>VA Hub Pro</h1>
+            <p>Your <span class="dream">Dream VA</span> Pipeline & Churn Analysis Report</p>
+            <p style="font-size: 0.95em; margin-top: 10px; opacity: 0.8;">Platform: GoHighLevel | Director of Operations & Client Success</p>
+        </div>
+
+        <div class="content">
+            <div class="alert">
+                <h2>⚠️ Executive Summary: Read This First</h2>
+                <p style="font-size: 1.1em; line-height: 1.8;">
+                    <strong>This pipeline is not a traditional sales funnel.</strong><br>
+                    It is a post-sale, churn-heavy operational dataset where <strong>73% of opportunities have been cancelled</strong>. 
+                    This cancellation ratio is the primary operational risk and signals that churn is being systematically created upstream, 
+                    not randomly occurring downstream.
+                </p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">152</div>
+                    <div class="stat-label">Total Opportunities</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-number">41</div>
+                    <div class="stat-label">Active VAs (27%)</div>
+                </div>
+                <div class="stat-card danger">
+                    <div class="stat-number">111</div>
+                    <div class="stat-label">Cancelled (73%)</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-title">Pipeline Status Distribution</div>
+                <div class="canvas-wrapper">
+                    <canvas id="pipelineChart"></canvas>
+                </div>
+            </div>
+
+            <div class="data-quality">
+                <h3>🚨 Silent Churn Crisis</h3>
+                <p style="margin-bottom: 25px; font-size: 1.05em;">Only 39% of cancellations include a documented reason. <strong>61% are silent churn</strong> — the most dangerous type because it blocks learning, prevention, and accountability.</p>
+                <div class="grid-2col">
+                    <div class="chart-container" style="border: 1px solid #e0e0e0;">
+                        <div class="chart-title">Churn Documentation Status</div>
+                        <div class="canvas-wrapper" style="height: 250px;">
+                            <canvas id="churnDocChart"></canvas>
+                        </div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; justify-content: center; gap: 25px;">
+                        <div style="text-align: center; padding: 25px; border: 1px solid #e0e0e0;">
+                            <p style="font-weight: 600; margin-bottom: 10px; color: #00D4AA; text-transform: uppercase; font-size: 0.9em; letter-spacing: 0.5px;">With Reason</p>
+                            <p style="font-size: 2.8em; font-weight: 700; color: #00D4AA;">43</p>
+                            <p style="color: #7f8c8d; font-size: 0.95em;">cases documented</p>
+                        </div>
+                        <div style="text-align: center; padding: 25px; border: 1px solid #e0e0e0;">
+                            <p style="font-weight: 600; margin-bottom: 10px; color: #e74c3c; text-transform: uppercase; font-size: 0.9em; letter-spacing: 0.5px;">No Reason</p>
+                            <p style="font-size: 2.8em; font-weight: 700; color: #e74c3c;">~68</p>
+                            <p style="color: #7f8c8d; font-size: 0.95em;">silent churn</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Top Churn Drivers (Normalized & Actionable)</h2>
+
+                <div class="chart-container">
+                    <div class="chart-title">Churn Reasons Breakdown</div>
+                    <div class="canvas-wrapper">
+                        <canvas id="churnDriversChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="churn-driver">
+                    <h3>🔴 Budget-Related Churn <span class="badge badge-preventable">Partially Preventable</span></h3>
+                    <p style="margin: 18px 0;"><strong>Volume:</strong> 40-45% of all documented churn (~17-20 cases)</p>
+                    <div class="insight-box">
+                        <strong>Critical Insight:</strong> This is not purely financial churn. In most cases, "budget" is a proxy for poor ROI perception, overstaffing relative to workload, weak success criteria, or no utilization planning.
+                    </div>
+                    <p style="margin-top: 15px;"><strong>Examples from your data:</strong> "Budget," "Cut on budget," "Not enough budget," "Saving on VA budget," "Budget + work decreased"</p>
+                    <p style="margin-top: 15px;"><strong>Owning Teams:</strong> Sales, Onboarding, Client Success</p>
+                    <div class="warning-box" style="margin-top: 20px;">
+                        <strong>Action Required:</strong> Sales must stop accepting "budget" as a standalone churn reason. Require follow-up questions: Was utilization high? Did client measure ROI? What value was delivered? Budget is the symptom, not the disease.
+                    </div>
+                </div>
+
+                <div class="churn-driver">
+                    <h3>🟠 Not Enough Work / Utilization Failure <span class="badge badge-critical">100% Preventable</span></h3>
+                    <p style="margin: 18px 0;"><strong>Volume:</strong> ~8-10 cases</p>
+                    <div class="warning-box">
+                        <strong>Translation:</strong> Clients were sold capacity before they had operational demand. This is not a VA problem. This is a sales qualification and readiness failure.
+                    </div>
+                    <p style="margin-top: 15px;"><strong>Examples from your data:</strong> "Not enough work," "Work started to decrease," "Budget + not enough work"</p>
+                    <p style="margin-top: 15px;"><strong>Owning Teams:</strong> Sales (primary), Onboarding (secondary)</p>
+                    <div class="insight-box" style="margin-top: 20px;">
+                        <strong>Root Cause:</strong> These clients should have been asked in Discovery: "Walk me through 40 hours of tasks you have ready to delegate right now." If they can't, they're not ready. Period.
+                    </div>
+                </div>
+
+                <div class="churn-driver">
+                    <h3>🔵 VA Performance / Skill Mismatch <span class="badge badge-preventable">Preventable</span></h3>
+                    <p style="margin: 18px 0;"><strong>Volume:</strong> ~7-9 cases</p>
+                    <div class="insight-box">
+                        <strong>Important Nuance:</strong> Replacements were often offered and leadership intervention occurred in multiple cases. This suggests expectation mismatch, skill-to-use-case mismatch, or insufficient ramp — not negligence.
+                    </div>
+                    <p style="margin-top: 15px;"><strong>Examples from your data:</strong> "Not happy with VA service," "Complaint on VA performance and communication," "Client not happy even after replacement"</p>
+                    <p style="margin-top: 15px;"><strong>Owning Teams:</strong> Sales, Onboarding, Training</p>
+                    <div class="warning-box" style="margin-top: 20px;">
+                        <strong>Action Required:</strong> When performance issues arise, document: (1) Were success criteria defined? (2) Was client training the VA properly? (3) Was skill match validated? Most "performance" churn is actually expectation churn.
+                    </div>
+                </div>
+
+                <div class="churn-driver">
+                    <h3>🟣 High Expectations / Micromanagement <span class="badge badge-critical">100% Preventable</span></h3>
+                    <p style="margin: 18px 0;"><strong>Volume:</strong> ~4-5 cases</p>
+                    <div class="warning-box">
+                        <strong>This category is 100% preventable.</strong> These clients should be reframed aggressively in Sales or disqualified entirely.
+                    </div>
+                    <p style="margin-top: 15px;"><strong>Examples from your data:</strong> "High expectations," "Very demanding client," "Micromanaging," "Expectations too high"</p>
+                    <p style="margin-top: 15px;"><strong>Owning Teams:</strong> Sales (primary), Onboarding (secondary)</p>
+                    <div class="insight-box" style="margin-top: 20px;">
+                        <strong>Sales Script Addition:</strong> "Our VAs are skilled professionals, not mind readers. If you need someone who can execute with minimal guidance after proper onboarding, we're a great fit. If you need perfection on day 1, no service will meet that expectation."
+                    </div>
+                </div>
+
+                <div class="churn-driver">
+                    <h3>🟢 Neutral / Non-Churn Endings <span class="badge badge-neutral">Not Churn</span></h3>
+                    <p style="margin: 18px 0;"><strong>Volume:</strong> ~4-5 cases</p>
+                    <div class="insight-box">
+                        <strong>Note:</strong> These should not be counted as churn. They should be tagged separately and excluded from churn rate calculations.
+                    </div>
+                    <p style="margin-top: 15px;"><strong>Examples from your data:</strong> "Service completed," "Project-based work ended," "Very satisfied but cut service"</p>
+                    <p style="margin-top: 15px;"><strong>Action:</strong> Create a separate "Completed Successfully" stage in GHL to track these separately from true churn.</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>The Most Important Insight</h2>
+                <div class="highlight-box">
+                    <div class="highlight-number">70-75%</div>
+                    <div class="highlight-text">
+                        of churn is <strong>preventable or partially preventable</strong> through better sales qualification, expectation setting, onboarding, and utilization management.
+                    </div>
+                    <p style="margin-top: 25px; font-size: 1.2em;">Churn is systematic. Predictable. Fixable. Not random. Not inevitable.</p>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Preventable vs Non-Preventable Churn</div>
+                    <div class="canvas-wrapper" style="height: 350px;">
+                        <canvas id="preventableChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Early Warning Indicators (Trackable in GHL Today)</h2>
+                <div class="early-warning">
+                    <h3>⚠️ Patterns That Predict Churn 30-60 Days Early</h3>
+                    <p style="margin-bottom: 20px;">Across churned accounts, these patterns repeatedly appear before cancellation:</p>
+                    <ul class="action-list">
+                        <li><strong>High Days Since Last Updated:</strong> Stale records = disengaged clients</li>
+                        <li><strong>Low or empty Engagement Score:</strong> If you're tracking it, this is gold</li>
+                        <li><strong>Missing or stale Notes:</strong> No notes = no relationship = future churn</li>
+                        <li><strong>VA marked Active shortly before cancellation:</strong> False positive activity</li>
+                    </ul>
+                </div>
+                <div class="insight-box" style="margin-top: 25px;">
+                    <strong>These are trackable GHL fields.</strong> This means churn can be flagged 30-60 days early, intervention can be automated, and Client Success can act before damage is irreversible. This is a missed leverage point today.
+                </div>
+
+                <div class="metric-highlight danger-metric" style="margin-top: 30px;">
+                    <div class="number">0</div>
+                    <div class="label">Early Warning Automations Currently Active</div>
+                    <p style="margin-top: 15px; font-size: 0.95em; opacity: 0.9;">You have all the data. You're not using it to predict churn.</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Dashboard Metrics That Actually Matter</h2>
+                <p style="margin-bottom: 30px; font-size: 1.05em;">Your GHL and ClickUp dashboards should surface these metrics daily:</p>
+                
+                <div class="grid-2col">
+                    <div>
+                        <h4 style="color: #2c3e50; margin-bottom: 15px; font-weight: 600;">Core Metrics (Live Now)</h4>
+                        <ul class="action-list">
+                            <li>Total Active Clients: <strong>41</strong></li>
+                            <li>Total Cancelled Clients: <strong>111</strong></li>
+                            <li>Churn with Known Reasons: <strong>43</strong></li>
+                            <li>Silent Churn: <strong>~68</strong></li>
+                            <li>Top Churn Driver: <strong>Budget-related (~40-45%)</strong></li>
+                            <li>Preventable Churn Rate: <strong>~70%</strong></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 style="color: #e74c3c; margin-bottom: 15px; font-weight: 600;">Missing Metrics (Add These)</h4>
+                        <ul class="action-list">
+                            <li>Churn by normalized reason (not free text)</li>
+                            <li>Days Since Last Update vs churn correlation</li>
+                            <li>Engagement Score vs churn</li>
+                            <li>Time-to-first-value vs retention</li>
+                            <li>% of cancellations missing reason (data quality KPI)</li>
+                            <li>Early warning flag count (at-risk clients)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="warning-box" style="margin-top: 30px;">
+                    <strong>If leadership can't see preventable churn %, they are flying blind.</strong> Revenue metrics without retention context tell you nothing about business health.
+                </div>
+            </div>
+
+            <div class="recommendation-box">
+                <h3>Final Recommendations (The Truth)</h3>
+                <p style="margin-bottom: 30px; font-size: 1.05em;">This GHL pipeline is already telling you the truth. If you fix these four areas, you materially reduce churn without hiring more people or adding complexity:</p>
+                
+                <div style="margin: 35px 0;">
+                    <h4 style="color: #e74c3c; margin-bottom: 18px; font-size: 1.2em; font-weight: 600;">Sales Must STOP:</h4>
+                    <ul class="action-list">
+                        <li>Selling capacity without workload validation ("Do you have 40 hours of tasks ready now?")</li>
+                        <li>Using "budget" as an acceptable churn excuse (it's never just budget)</li>
+                        <li>Closing clients with no 30-day success definition</li>
+                        <li>Accepting micromanagers or unclear use cases</li>
+                    </ul>
+                </div>
+
+                <div style="margin: 35px 0;">
+                    <h4 style="color: #00D4AA; margin-bottom: 18px; font-size: 1.2em; font-weight: 600;">Sales Must START:</h4>
+                    <ul class="action-list">
+                        <li>Qualifying operational readiness: "What systems are in place to delegate work?"</li>
+                        <li>Setting utilization expectations explicitly: "VAs are most valuable at 80%+ utilization"</li>
+                        <li>Disqualifying or reframing high-expectation clients aggressively</li>
+                        <li>Defining success criteria before close: "What does good look like in 30 days?"</li>
+                    </ul>
+                </div>
+
+                <div style="margin: 35px 0;">
+                    <h4 style="color: #00D4AA; margin-bottom: 18px; font-size: 1.2em; font-weight: 600;">Onboarding Must:</h4>
+                    <ul class="action-list">
+                        <li>Define what "good utilization" looks like (hours per week, task types)</li>
+                        <li>Reiterate expectations multiple times in first 14-30 days</li>
+                        <li>Flag low engagement early (day 14, not day 60)</li>
+                        <li>Build a 30-day success checkpoint (mandatory check-in)</li>
+                    </ul>
+                </div>
+
+                <div style="margin: 35px 0;">
+                    <h4 style="color: #2c3e50; margin-bottom: 18px; font-size: 1.2em; font-weight: 600;">Data Quality (Non-Negotiable):</h4>
+                    <ul class="action-list">
+                        <li>Make churn reason a <strong>mandatory</strong> GHL field before opportunity closure</li>
+                        <li>Create automated alerts for early warning indicators (Days Since Last Updated > 30, Engagement Score < threshold)</li>
+                        <li>Track preventable churn % in weekly leadership dashboards</li>
+                        <li>Build a "Completed Successfully" stage separate from "Cancelled"</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Hard Truths (Don't Skip This)</h2>
+                <div class="alert" style="background: #1a1a1a;">
+                    <h2 style="color: #00D4AA;">What This Data Actually Says</h2>
+                    <ul class="action-list" style="margin-top: 20px;">
+                        <li style="color: white;">73% cancellation rate means <strong>sales is optimizing for closes, not retention quality</strong></li>
+                        <li style="color: white;">61% silent churn means <strong>account managers aren't capturing learnings</strong></li>
+                        <li style="color: white;">40-45% "budget" churn means <strong>ROI isn't being demonstrated or tracked</strong></li>
+                        <li style="color: white;">8-10 "not enough work" cases means <strong>qualification is broken</strong></li>
+                        <li style="color: white;">70-75% preventable churn means <strong>this is fixable without new hires</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>VA Hub Pro | Your <span class="dream">Dream VA</span> | GoHighLevel Pipeline Analysis</p>
+            <p style="margin-top: 12px;">Generated: December 2025 | Confidential & Proprietary</p>
+            <p style="margin-top: 8px; font-size: 0.9em; opacity: 0.8;">Churn is systematic. Predictable. Fixable.</p>
+        </div>
+    </div>
+
+    <script>
+        Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
+        Chart.defaults.font.size = 13;
+        Chart.defaults.color = '#2c3e50';
+
+        // Pipeline Status Chart
+        const pipelineCtx = document.getElementById('pipelineChart').getContext('2d');
+        new Chart(pipelineCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Active VAs', 'Cancelled'],
+                datasets: [{
+                    data: [41, 111],
+                    backgroundColor: ['#00D4AA', '#e74c3c'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            font: { size: 14, weight: '600' }, 
+                            padding: 20,
+                            color: '#2c3e50'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#2c3e50',
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                const total = 152;
+                                const value = context.parsed;
+                                const percent = ((value / total) * 100).toFixed(1);
+                                return `${context.label}: ${value} (${percent}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Churn Documentation Chart
+        const churnDocCtx = document.getElementById('churnDocChart').getContext('2d');
+        new Chart(churnDocCtx, {
+            type: 'pie',
+            data: {
+                labels: ['With Reason', 'Silent Churn'],
+                datasets: [{
+                    data: [43, 68],
+                    backgroundColor: ['#00D4AA', '#e74c3c'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            font: { size: 13, weight: '600' }, 
+                            padding: 15,
+                            color: '#2c3e50'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#2c3e50',
+                        padding: 12
+                    }
+                }
+            }
+        });
+
+        // Churn Drivers Chart
+        const churnDriversCtx = document.getElementById('churnDriversChart').getContext('2d');
+        new Chart(churnDriversCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Budget Issues', 'Not Enough Work', 'VA Performance', 'High Expectations', 'Neutral/Completed'],
+                datasets: [{
+                    label: 'Number of Cases',
+                    data: [19, 9, 8, 5, 5],
+                    backgroundColor: '#00D4AA',
+                    borderWidth: 0,
+                    barThickness: 50
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#f0f0f0'
+                        },
+                        ticks: { 
+                            font: { size: 12, weight: '600' },
+                            color: '#2c3e50'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: { 
+                            font: { size: 12, weight: '600' },
+                            color: '#2c3e50'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#2c3e50',
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return `Cases: ${context.parsed.y}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Preventable Churn Chart
+        const preventableCtx = document.getElementById('preventableChart').getContext('2d');
+        new Chart(preventableCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Preventable/Partially Preventable', 'Non-Preventable'],
+                datasets: [{
+                    data: [72, 28],
+                    backgroundColor: ['#00D4AA', '#95a5a6'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: { 
+                            font: { size: 14, weight: '600' }, 
+                            padding: 20,
+                            color: '#2c3e50'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: '#2c3e50',
+                        padding: 12,
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.label}: ${context.parsed}%`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
